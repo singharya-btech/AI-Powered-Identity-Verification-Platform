@@ -1,0 +1,56 @@
+# Version control & CI
+.git/
+.github/
+.gitignore
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environment & cache
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+.pytest_cache/
+
+# Databases & local customer PII data
+*.sqlite3
+*.sqlite3-*
+data/.ekyc-id-hash-key
+data/Data2/
+data/temp_faces/
+data/02_intermediate_data/
+data/**/*.jpg
+data/**/*.jpeg
+data/**/*.png
+data/**/*.webp
+data/**/*.pdf
+data/**/*.bmp
+logs/
+backend/logs/
+
+# Frontend development & build artifacts
+frontend-react/node_modules/
+frontend-react/dist/
+frontend-react/.vite/
+
+# Testing, documentation & non-runtime directories
+.coverage
+htmlcov/
+tests/
+*.md
+**/*.md
+k8s/
+monitoring/
+gitlab/
+docker/
+.gitlab-ci.yml
+.gitlab-ci.yml.example
+LICENSE
+run_backend.py
+run_frontend.py

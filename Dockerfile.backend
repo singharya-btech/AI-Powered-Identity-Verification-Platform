@@ -1,0 +1,80 @@
+# ==============================================================================
+# Stage 1: Builder (Virtualenv + CPU-only PyTorch + Python Dependencies)
+# Keeps compilers (gcc, headers) out of the final runtime image.
+# ==============================================================================
+FROM python:3.11-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /build
+COPY requirements.txt ./
+
+# Install CPU-only PyTorch/TorchVision first (~200 MB vs ~3.5+ GB CUDA wheels)
+# so EasyOCR satisfies torch without pulling NVIDIA CUDA packages.
+RUN pip install --no-cache-dir --no-compile --index-url https://download.pytorch.org/whl/cpu torch torchvision && \
+    pip install --no-cache-dir --no-compile -r requirements.txt
+
+# ==============================================================================
+# Stage 2: Minimal Production Runtime Image
+# ==============================================================================
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    DEEPFACE_HOME=/app/data \
+    EASYOCR_MODULE_PATH=/home/appuser/.EasyOCR \
+    PYTHONPATH=/app
+
+# Install minimal runtime shared libraries only (no gcc / -dev headers)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    libgomp1 \
+    libpq5 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root unprivileged security user (appuser, UID 10001)
+RUN groupadd --gid 10001 appgroup \
+    && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/appuser --shell /bin/bash appuser
+
+WORKDIR /app
+
+# Copy pre-built virtual environment from builder stage
+COPY --from=builder /opt/venv /opt/venv
+
+# Copy application source code and Alembic migrations
+COPY backend ./backend
+COPY alembic.ini ./alembic.ini
+
+# Copy local AI assets (Haar Cascade and optional pre-cached DeepFace weights)
+# Note: .dockerignore excludes runtime temp/PII directories (data/Data2, data/temp_faces)
+COPY data ./data
+
+# Create required directories and ensure correct ownership for non-root execution
+RUN mkdir -p /app/data/models /app/data/.deepface /app/data/temp_faces /app/logs /home/appuser/.EasyOCR \
+    && chown -R appuser:appgroup /app /home/appuser
+
+# Switch to unprivileged user
+USER appuser:appgroup
+
+# Expose FastAPI application port
+EXPOSE 8000
+
+# Healthcheck checking the active API health status endpoint
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -f http://127.0.0.1:8000/api/v1/health || exit 1
+
+# Default command runs Uvicorn ASGI server with proxy header support behind Nginx/Ingress
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]
