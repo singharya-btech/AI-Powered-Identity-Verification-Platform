@@ -24,7 +24,7 @@ def test_extract_aadhaar_information():
     assert result["ID"] == "123456789012"
     assert result["Name"] == "Raj Kumar"
     assert result["Gender"] == "Male"
-    assert result["DOB"] == "1994"
+    assert result["DOB"].strftime("%d/%m/%Y") == "10/05/1994"
     assert result["ID Type"] == "AADHAAR"
 
 
