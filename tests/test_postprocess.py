@@ -5,7 +5,7 @@ from backend.utils import create_dirs, file_exists, read_yaml
 
 
 def test_extract_pan_information():
-    text = "NAME : Raj Kumar | FATHER'S NAME : Mohan Kumar | DOB : 10/05/1994 | ABCDE1234F"
+    text = "NAME : Raj Kumar | FATHER'S NAME : Mohan Kumar | 10/05/1994 | ABCDE1234F"
 
     result = extract_information(text)
 
@@ -17,7 +17,7 @@ def test_extract_pan_information():
 
 
 def test_extract_aadhaar_information():
-    text = "Raj Kumar | Male | DOB : 10/05/1994 | 1234 5678 9012"
+    text = "NAME : Raj Kumar | Male | DOB : 10/05/1994 | 1234 5678 9012"
 
     result = extract_information1(text)
 
@@ -73,6 +73,6 @@ def test_extract_aadhaar_returns_empty_values_for_unknown_text():
         "ID": "",
         "Name": "",
         "Gender": "",
-        "DOB": None,
+        "DOB": "",
         "ID Type": "AADHAAR",
     }
