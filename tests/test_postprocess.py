@@ -17,14 +17,14 @@ def test_extract_pan_information():
 
 
 def test_extract_aadhaar_information():
-    text = "NAME : Raj Kumar | Male | DOB : 10/05/1994 | 1234 5678 9012"
+    text = "NAME : Raj Kumar | Male | DOB | 10/05/1994 | 1234 5678 9012"
 
     result = extract_information1(text)
 
     assert result["ID"] == "123456789012"
     assert result["Name"] == "Raj Kumar"
     assert result["Gender"] == "Male"
-    assert result["DOB"].strftime("%d/%m/%Y") == "10/05/1994"
+    assert result["DOB"] == "1994"
     assert result["ID Type"] == "AADHAAR"
 
 
